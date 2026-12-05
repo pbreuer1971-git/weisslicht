@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -11,6 +12,13 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
 public class MainActivity extends Activity {
+
+    // Kantenlänge der aktiven Eckbereiche in dp
+    private static final int CORNER_SIZE_DP = 80;
+
+    // Position, an der der Finger aufgesetzt wurde
+    private float downX;
+    private float downY;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,12 +40,28 @@ public class MainActivity extends Activity {
 
         View white = new View(this);
         white.setBackgroundColor(Color.WHITE);
-        // Langer Druck irgendwo beendet die App
+        white.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                downX = event.getX();
+                downY = event.getY();
+            }
+            return false; // Langdruck-Erkennung läuft normal weiter
+        });
+        // Nur ein langer Druck in einer der vier Ecken beendet die App
         white.setOnLongClickListener(v -> {
-            finishAndRemoveTask();
+            if (isInCorner(v, downX, downY)) {
+                finishAndRemoveTask();
+            }
             return true;
         });
         setContentView(white);
+    }
+
+    private boolean isInCorner(View v, float x, float y) {
+        float size = CORNER_SIZE_DP * getResources().getDisplayMetrics().density;
+        boolean leftOrRight = x <= size || x >= v.getWidth() - size;
+        boolean topOrBottom = y <= size || y >= v.getHeight() - size;
+        return leftOrRight && topOrBottom;
     }
 
     @Override
